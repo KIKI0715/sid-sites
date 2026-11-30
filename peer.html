@@ -84,6 +84,7 @@
   .total b small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--ink-muted)}
   .memo{margin:0 0 40px}
   .memo .in{font-size:17px;line-height:1.4}
+  .memo .hint{margin:0}
   @media (max-width:640px){
     .wrap{padding:0 16px 64px}
     header{padding:16px 0 32px}
@@ -129,8 +130,9 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
       <div id="items"></div>
       <div class="total"><span class="label">합계</span><b id="dTotal"></b></div>
       <div class="memo">
-        <label class="label" for="memo">한 줄 의견 <span class="muted">(선택)</span></label>
-        <input class="in" id="memo" type="text" maxlength="200" autocomplete="off">
+        <label class="label" for="memo">한 줄 코멘트</label>
+        <p class="hint muted" id="memoHint">받는 사람이 최종 수정에 참고해요.</p>
+        <input class="in" id="memo" type="text" maxlength="200" autocomplete="off" aria-describedby="memoHint">
       </div>
       <button type="button" class="go" id="save" disabled>저장</button>
       <p class="msg" id="saveMsg" role="alert"></p>
@@ -153,6 +155,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
   var wait = {};                     /* 아직 서버에 닿지 못한 점수: { 별칭: {scores, memo, fail} } */
   var cur = null, draft = null;      /* 지금 열어 둔 사람과 적고 있는 값 */
   var viaList = false;               /* 목록에서 눌러 들어왔으면 뒤로 가기로 목록에 돌아간다 */
+  var nudged = false;                /* 코멘트 없이 저장을 눌렀을 때 한 번은 적어 달라고 한다 */
   function toList(){ if(viaList){ viaList = false; history.back(); } else { location.hash = ''; } }
 
   function call(body){
@@ -197,7 +200,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
         b.appendChild(el('span', 'nm', p.name));
         if(w && w.fail){ b.classList.add('fail'); b.appendChild(el('span', 'st', '저장 안 됨')); }
         else if(w){ b.appendChild(el('span', 'st', '저장하는 중')); }
-        else if(m){ b.classList.add('done'); b.appendChild(el('span', 'st', fmt(sum(m.scores)) + ' / ' + maxAll())); }
+        else if(m){ b.classList.add('done'); b.appendChild(el('span', 'st', (m.memo ? '' : '코멘트 없음 · ') + fmt(sum(m.scores)) + ' / ' + maxAll())); }
         else { b.appendChild(el('span', 'st', '평가 전')); }
         li.appendChild(b); ul.appendChild(li);
       });
@@ -255,7 +258,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
     if(!D){ return; }
     var code = decodeURIComponent(location.hash.replace(/^#/, '')), p = code && person(code);
     if(p){
-      if(cur !== code){ cur = code; var g = given(code); draft = { scores: g ? JSON.parse(JSON.stringify(g.scores)) : {}, memo: g ? (g.memo || '') : '' }; }
+      if(cur !== code){ cur = code; nudged = false; var g = given(code); draft = { scores: g ? JSON.parse(JSON.stringify(g.scores)) : {}, memo: g ? (g.memo || '') : '' }; }
       $('gate').hidden = true; $('list').hidden = true; $('detail').hidden = false; renderDetail(); window.scrollTo(0, 0);
     } else {
       cur = null; draft = null; viaList = false; $('gate').hidden = true; $('detail').hidden = true; $('list').hidden = false; renderList();
@@ -289,11 +292,14 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
   function retry(){ Object.keys(wait).forEach(function(k){ delete wait[k].fail; }); if(D && !cur){ renderList(); } pump(); }
   $('save').addEventListener('click', function(){
     if(!cur || !draft || D.closed || !full(draft.scores)){ return; }
+    if(!$('memo').value.trim() && !nudged){
+      nudged = true; $('saveMsg').textContent = '코멘트가 비어 있어요. 한 줄 적어 주세요. 그대로 저장하려면 저장을 한 번 더 누르세요.'; $('memo').focus(); return;
+    }
     wait[cur] = { scores: JSON.parse(JSON.stringify(draft.scores)), memo: $('memo').value.trim() };
     keepWait(); pump();
     toList();
   });
-  $('memo').addEventListener('input', function(){ if(draft){ draft.memo = $('memo').value; } });
+  $('memo').addEventListener('input', function(){ if(draft){ draft.memo = $('memo').value; } if($('memo').value.trim()){ $('saveMsg').textContent = ''; } });
   window.addEventListener('online', retry);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ retry(); } });
   setInterval(function(){ if(Object.keys(wait).some(function(k){ return wait[k].fail; })){ retry(); } }, 20000);

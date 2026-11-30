@@ -124,6 +124,7 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
         <button type="button" class="go" id="toggle"></button>
         <button type="button" class="ghost" id="csvTable">결과 표 받기 (.csv)</button>
         <button type="button" class="ghost" id="csvRaw">점수 원본 받기 (.csv)</button>
+        <button type="button" class="ghost" id="csvMemo">코멘트 모음 받기 (.csv)</button>
         <button type="button" class="ghost" id="reload">새로 받기</button>
       </div>
       <p class="msg" id="actMsg" role="alert"></p>
@@ -232,8 +233,15 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
   });
   $('csvRaw').addEventListener('click', function(){
     var by = {}; D.people.forEach(function(p){ by[p.code] = p; });
-    var head = ['평가자 팀', '평가자 학번', '평가자 이름', '대상 팀', '대상 학번', '대상 이름'].concat(D.items.map(function(it){ return it.name + ' (' + it.max + ')'; }), ['합계 (' + maxAll() + ')', '의견', '고친 시각']);
+    var head = ['평가자 팀', '평가자 학번', '평가자 이름', '대상 팀', '대상 학번', '대상 이름'].concat(D.items.map(function(it){ return it.name + ' (' + it.max + ')'; }), ['합계 (' + maxAll() + ')', '코멘트', '고친 시각']);
     csv('동료평가_점수원본', [head].concat(D.rows.map(function(r){ var f = by[r.from] || {}, t = by[r.to] || {}; return [f.group, f.no, f.name || r.from, t.group, t.no, t.name || r.to].concat(r.scores, [r2(total(r.scores)), r.memo, r.t]); })));
+  });
+
+  /* 받은 사람에게 그대로 넘겨줄 수 있게: 받은 사람별로 묶고, 누가 썼는지는 넣지 않는다 */
+  $('csvMemo').addEventListener('click', function(){
+    var rows = [['팀', '학번', '이름', '받은 코멘트']];
+    ordered().forEach(function(p){ D.rows.filter(function(r){ return r.to === p.code && r.memo; }).forEach(function(r){ rows.push([p.group, p.no, p.name, r.memo]); }); });
+    csv('동료평가_코멘트모음', rows);
   });
 
   /* 받기 · 마감 */
