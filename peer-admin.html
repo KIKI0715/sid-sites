@@ -157,7 +157,7 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
   }
 
   var r2 = function(v){ return Math.round(v * 100) / 100; };
-  var groupName = function(g){ return !g ? '조 미정' : (/^[0-9]+$/.test(g) ? g + '조' : g); };
+  var groupName = function(g){ return !g ? '팀 미정' : (/^[0-9]+$/.test(g) ? g + '팀' : g); };
   var total = function(sc){ return sc.reduce(function(a, b){ return a + b; }, 0); };
   var maxAll = function(){ return D.items.reduce(function(a, it){ return a + it.max; }, 0); };
   function ordered(){
@@ -188,7 +188,7 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
     var d = new Date(), two = function(x){ return (x < 10 ? '0' : '') + x; };
     $('when').textContent = two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()) + '에 받음 · 30초마다 새로 받아요 · 줄을 누르면 누가 몇 점을 줬는지 보여요';
     var head = $('head'); head.textContent = '';
-    ['조', '이름', '학번', '받은 수'].concat(D.items.map(function(it){ return it.name + ' 평균 (' + it.max + ')'; }), ['합계 평균 (' + maxAll() + ')', '평가한 수']).forEach(function(t){ head.appendChild(el('th', null, t)); });
+    ['팀', '이름', '학번', '받은 수'].concat(D.items.map(function(it){ return it.name + ' 평균 (' + it.max + ')'; }), ['합계 평균 (' + maxAll() + ')', '평가한 수']).forEach(function(t){ head.appendChild(el('th', null, t)); });
     var body = $('body'); body.textContent = '';
     P.forEach(function(p){
       var s = stat(p), tr = el('tr', 'row'); tr.dataset.code = p.code; tr.tabIndex = 0; tr.setAttribute('aria-expanded', open[p.code] ? 'true' : 'false');
@@ -222,12 +222,12 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
   }
   $('csvTable').addEventListener('click', function(){
     var P = ordered(), give = {}; D.rows.forEach(function(r){ give[r.from + '>' + r.to] = r2(total(r.scores)); });
-    var head = ['조', '별칭', '학번', '이름', '받은 평가 수'].concat(D.items.map(function(it){ return it.name + ' 평균 (' + it.max + ')'; }), ['합계 평균 (' + maxAll() + ')', '자기가 평가한 수'], P.map(function(p){ return p.name + ' 이(가) 준 합계'; }));
+    var head = ['팀', '별칭', '학번', '이름', '받은 평가 수'].concat(D.items.map(function(it){ return it.name + ' 평균 (' + it.max + ')'; }), ['합계 평균 (' + maxAll() + ')', '자기가 평가한 수'], P.map(function(p){ return p.name + ' 이(가) 준 합계'; }));
     csv('동료평가_결과표', [head].concat(P.map(function(p){ var s = stat(p); return [p.group, p.code, p.no, p.name, s.n].concat(s.avg, [s.sum, s.gave], P.map(function(q){ var v = give[q.code + '>' + p.code]; return v === undefined ? '' : v; })); })));
   });
   $('csvRaw').addEventListener('click', function(){
     var by = {}; D.people.forEach(function(p){ by[p.code] = p; });
-    var head = ['평가자 조', '평가자 학번', '평가자 이름', '대상 조', '대상 학번', '대상 이름'].concat(D.items.map(function(it){ return it.name + ' (' + it.max + ')'; }), ['합계 (' + maxAll() + ')', '의견', '고친 시각']);
+    var head = ['평가자 팀', '평가자 학번', '평가자 이름', '대상 팀', '대상 학번', '대상 이름'].concat(D.items.map(function(it){ return it.name + ' (' + it.max + ')'; }), ['합계 (' + maxAll() + ')', '의견', '고친 시각']);
     csv('동료평가_점수원본', [head].concat(D.rows.map(function(r){ var f = by[r.from] || {}, t = by[r.to] || {}; return [f.group, f.no, f.name || r.from, t.group, t.no, t.name || r.to].concat(r.scores, [r2(total(r.scores)), r.memo, r.t]); })));
   });
 

@@ -172,7 +172,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
   var sum = function(sc){ return D.items.reduce(function(a, it){ return a + (typeof sc[it.id] === 'number' ? sc[it.id] : 0); }, 0); };
   var full = function(sc){ return D.items.every(function(it){ return typeof sc[it.id] === 'number'; }); };
   var maxAll = function(){ return D.items.reduce(function(a, it){ return a + it.max; }, 0); };
-  var groupName = function(g){ return !g ? '조 미정' : (/^[0-9]+$/.test(g) ? g + '조' : g); };
+  var groupName = function(g){ return !g ? '팀 미정' : (/^[0-9]+$/.test(g) ? g + '팀' : g); };
   var person = function(code){ return D.people.filter(function(p){ return p.code === code; })[0]; };
   /* 그 사람에게 준 점수: 아직 보내는 중인 것이 있으면 그것, 없으면 서버에 있는 것 */
   var given = function(code){ return wait[code] || D.mine[code] || null; };
