@@ -50,6 +50,9 @@
   .me{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ink)}
   .count{display:flex;align-items:baseline;gap:8px;margin:16px 0 40px}
   .count b{font-size:48px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .shut{margin:0 0 40px;padding:16px 0;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);color:var(--accent);font-weight:700}
+  .count.tight{margin-bottom:24px}
+  .step[disabled]{border-color:var(--disabled);color:var(--disabled);cursor:default;background:var(--canvas)}
   .group{margin:0 0 40px}
   .group h2{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;margin:0;padding:8px 0;border-top:1px solid var(--ink)}
   .people{list-style:none;margin:0;padding:0}
@@ -114,6 +117,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
     <section id="list" hidden>
       <div class="me"><span class="label" id="meName"></span><button type="button" class="text" id="out">로그아웃</button></div>
       <p class="count"><b id="done">0</b><span class="muted" id="ofAll"></span></p>
+      <p class="shut" id="shut" role="status" hidden>평가가 마감됐어요. 준 점수를 볼 수 있고, 고칠 수는 없어요.</p>
       <div id="groups"></div>
     </section>
 
@@ -178,6 +182,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
     $('meName').textContent = D.me.name + ' · ' + groupName(D.me.group);
     var doneN = D.people.filter(function(p){ return !!given(p.code); }).length;
     $('done').textContent = doneN; $('ofAll').textContent = '/ ' + D.people.length + '명 평가함';
+    $('shut').hidden = !D.closed; $('done').parentNode.classList.toggle('tight', !!D.closed);
     var by = {}, order = [];
     D.people.forEach(function(p){ var g = p.group || ''; if(!by[g]){ by[g] = []; order.push(g); } by[g].push(p); });
     order.sort(function(a, b){ if(!a !== !b){ return a ? -1 : 1; } var x = parseFloat(a), y = parseFloat(b); return (isNaN(x) || isNaN(y) || x === y) ? a.localeCompare(b, 'ko') : x - y; });
@@ -216,7 +221,9 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
       r.type = 'range'; r.min = 0; r.max = it.max; r.step = D.step; r.value = set ? v : 0; r.dataset.id = it.id; r.setAttribute('aria-label', it.name);
       ctl.appendChild(minus); ctl.appendChild(r); ctl.appendChild(plus); d.appendChild(ctl); box.appendChild(d);
     });
-    $('memo').value = draft.memo || '';
+    $('memo').value = draft.memo || ''; $('memo').disabled = !!D.closed;
+    Array.prototype.forEach.call(box.querySelectorAll('button,input'), function(c){ c.disabled = !!D.closed; });
+    $('save').hidden = !!D.closed; $('saveMsg').textContent = D.closed ? '평가가 마감되어 점수를 고칠 수 없어요.' : '';
     paint();
   }
   function paint(){
@@ -227,9 +234,10 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
     });
     var t = $('dTotal'); t.textContent = full(draft.scores) ? fmt(sum(draft.scores)) : '–';
     t.appendChild(el('small', null, ' / ' + maxAll()));
-    $('save').disabled = !full(draft.scores);
+    $('save').disabled = !!D.closed || !full(draft.scores);
   }
   function setScore(id, v){
+    if(D.closed){ return; }
     var it = D.items.filter(function(x){ return x.id === id; })[0]; if(!it){ return; }
     v = Math.round(v / D.step) * D.step; draft.scores[id] = Math.max(0, Math.min(it.max, v)); $('saveMsg').textContent = ''; paint();
   }
@@ -246,7 +254,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
     var code = decodeURIComponent(location.hash.replace(/^#/, '')), p = code && person(code);
     if(p){
       if(cur !== code){ cur = code; var g = given(code); draft = { scores: g ? JSON.parse(JSON.stringify(g.scores)) : {}, memo: g ? (g.memo || '') : '' }; }
-      $('gate').hidden = true; $('list').hidden = true; $('detail').hidden = false; $('saveMsg').textContent = ''; renderDetail(); window.scrollTo(0, 0);
+      $('gate').hidden = true; $('list').hidden = true; $('detail').hidden = false; renderDetail(); window.scrollTo(0, 0);
     } else {
       cur = null; draft = null; viaList = false; $('gate').hidden = true; $('detail').hidden = true; $('list').hidden = false; renderList();
     }
@@ -268,6 +276,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
       if(j.auth === false){ signOut('다시 들어와 주세요.'); return; }
       if(wait[code] !== w){ pump(); return; }             /* 보내는 사이에 다시 고쳤으면 고친 것을 보낸다 */
       if(j.ok){ D.mine[code] = { scores: w.scores, memo: w.memo }; delete wait[code]; }
+      else if(j.closed){ D.closed = true; wait = {}; if(cur){ renderDetail(); } }   /* 마감 뒤에 보낸 것은 버린다. 서버에 있는 점수가 남는다 */
       else { w.fail = j.error || '저장하지 못했어요.'; }
       keepWait(); if(!cur){ renderList(); } pump();
     }, function(){
@@ -277,7 +286,7 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
   }
   function retry(){ Object.keys(wait).forEach(function(k){ delete wait[k].fail; }); if(D && !cur){ renderList(); } pump(); }
   $('save').addEventListener('click', function(){
-    if(!cur || !draft || !full(draft.scores)){ return; }
+    if(!cur || !draft || D.closed || !full(draft.scores)){ return; }
     wait[cur] = { scores: JSON.parse(JSON.stringify(draft.scores)), memo: $('memo').value.trim() };
     keepWait(); pump();
     toList();
@@ -292,7 +301,8 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
     if(!j || j.auth === false){ signOut('다시 들어와 주세요.'); return false; }
     if(!j.ok){ return false; }
     D = j; D.mine = D.mine || {};
-    try{ var w = JSON.parse(localStorage.getItem(KEY_WAIT) || '{}'); Object.keys(w || {}).forEach(function(k){ if(person(k) && w[k] && w[k].scores){ wait[k] = { scores: w[k].scores, memo: w[k].memo || '' }; } }); }catch(e){}
+    if(D.closed){ try{ localStorage.removeItem(KEY_WAIT); }catch(e0){} }
+    else try{ var w = JSON.parse(localStorage.getItem(KEY_WAIT) || '{}'); Object.keys(w || {}).forEach(function(k){ if(person(k) && w[k] && w[k].scores){ wait[k] = { scores: w[k].scores, memo: w[k].memo || '' }; } }); }catch(e){}
     settle(); route(); pump();
     return true;
   }
