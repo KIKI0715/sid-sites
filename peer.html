@@ -73,7 +73,6 @@
   .item .val{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
   .item .val small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--ink-muted)}
   .item .val.unset{color:var(--placeholder)}
-  .item .look{margin:8px 0 0;color:var(--ink-muted)}
   .ctl{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:16px;align-items:center;margin-top:16px}
   .step{width:48px;height:48px;font-family:var(--font);font-size:24px;font-weight:500;line-height:1;color:var(--ink);background:var(--canvas);
         border:1px solid var(--ink);border-radius:0;padding:0;cursor:pointer}
@@ -216,7 +215,6 @@ try{ if(localStorage.getItem('sid-peer-token')){ document.documentElement.classL
       hd.appendChild(el('span', 'label', it.name));
       var val = el('span', 'val' + (set ? '' : ' unset')); val.id = 'v-' + it.id; val.appendChild(document.createTextNode(set ? fmt(v) : '–'));
       val.appendChild(el('small', null, ' / ' + it.max)); hd.appendChild(val); d.appendChild(hd);
-      if(it.look){ d.appendChild(el('p', 'look', it.look)); }
       var ctl = el('div', 'ctl'), minus = el('button', 'step', '−'), plus = el('button', 'step', '+'), r = el('input');
       minus.type = 'button'; plus.type = 'button'; minus.dataset.step = '-1'; plus.dataset.step = '1'; minus.dataset.id = plus.dataset.id = it.id;
       minus.setAttribute('aria-label', it.name + ' ' + D.step + '점 내리기'); plus.setAttribute('aria-label', it.name + ' ' + D.step + '점 올리기');
