@@ -63,9 +63,13 @@
   /* 표 */
   .scroll{overflow-x:auto;border-top:1px solid var(--ink)}
   table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  th,td{padding:12px 16px 12px 0;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hairline)}
+  th,td{padding:12px 24px 12px 0;text-align:left;white-space:nowrap;border-bottom:1px solid var(--hairline)}
   th{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;vertical-align:bottom;border-bottom-color:var(--ink)}
-  th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+  th small{display:block;font-size:13px;font-weight:400;letter-spacing:0;color:var(--ink-muted)}
+  th:last-child,td:last-child{padding-right:0}
+  /* 팀이 바뀌는 줄 위에는 굵은 선 */
+  tr.first td{border-top:2px solid var(--ink)}
+  td.team{font-weight:700}
   td.nm{font-size:17px;font-weight:700}
   td.sum{font-weight:700}
   tr.row{cursor:pointer}
@@ -188,11 +192,12 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
     var d = new Date(), two = function(x){ return (x < 10 ? '0' : '') + x; };
     $('when').textContent = two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()) + '에 받음 · 30초마다 새로 받아요 · 줄을 누르면 누가 몇 점을 줬는지 보여요';
     var head = $('head'); head.textContent = '';
-    ['팀', '이름', '학번', '받은 수'].concat(D.items.map(function(it){ return it.name + ' 평균 (' + it.max + ')'; }), ['합계 평균 (' + maxAll() + ')', '평가한 수']).forEach(function(t){ head.appendChild(el('th', null, t)); });
-    var body = $('body'); body.textContent = '';
-    P.forEach(function(p){
-      var s = stat(p), tr = el('tr', 'row'); tr.dataset.code = p.code; tr.tabIndex = 0; tr.setAttribute('aria-expanded', open[p.code] ? 'true' : 'false');
-      tr.appendChild(el('td', null, groupName(p.group))); tr.appendChild(el('td', 'nm', p.name)); tr.appendChild(el('td', 'muted', p.no));
+    [['팀'], ['이름'], ['학번'], ['받은 수']].concat(D.items.map(function(it){ return [it.name, '평균 · ' + it.max + '점 만점']; }), [['합계', '평균 · ' + maxAll() + '점 만점'], ['평가한 수']]).forEach(function(t){
+      var th = el('th', null, t[0]); if(t[1]){ th.appendChild(el('small', null, t[1])); } head.appendChild(th); });
+    var body = $('body'); body.textContent = ''; var prev = null;
+    P.forEach(function(p, at){
+      var s = stat(p), first = at === 0 || p.group !== prev, tr = el('tr', 'row' + (first && at ? ' first' : '')); prev = p.group; tr.dataset.code = p.code; tr.tabIndex = 0; tr.setAttribute('aria-expanded', open[p.code] ? 'true' : 'false');
+      tr.appendChild(el('td', 'team', first ? groupName(p.group) : '')); tr.appendChild(el('td', 'nm', p.name)); tr.appendChild(el('td', 'muted', p.no));
       tr.appendChild(el('td', null, s.n)); s.avg.forEach(function(v){ tr.appendChild(el('td', null, v === '' ? '–' : v)); });
       tr.appendChild(el('td', 'sum', s.sum === '' ? '–' : s.sum)); tr.appendChild(el('td', null, s.gave + ' / ' + (P.length - 1)));
       body.appendChild(tr);
