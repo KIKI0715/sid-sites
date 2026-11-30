@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동료 평가 관리 | SID 기말</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /* 값은 모두 DESIGN.md에서 온다 */
+  :root{
+    --canvas:#ffffff; --surface:#f4f4f4; --hairline:#e0e0e0; --ink:#161616; --ink-hover:#393939; --ink-muted:#525252;
+    --placeholder:#a8a8a8; --disabled:#c6c6c6; --accent:#da1e28; --danger:#da1e28;
+    --font:"Helvetica Neue",Helvetica,Arial,"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:var(--font);font-size:15px;line-height:1.6;color:var(--ink);background:var(--canvas);
+       -webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+  [hidden]{display:none !important}
+  .wrap{max-width:1440px;margin:0 auto;padding:0 32px 96px}
+  header{border-top:8px solid var(--ink);padding:24px 0 40px}
+  .top{display:flex;justify-content:flex-end;min-height:16px;margin-bottom:8px}
+  h1{font-size:clamp(48px,8vw,112px);font-weight:700;line-height:.94;letter-spacing:-.04em;margin:0 0 0 -.04em}
+  h1 .date{color:var(--accent)}
+  .label{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em}
+  .muted{color:var(--ink-muted)}
+  .text{font:inherit;font-size:13px;font-weight:700;line-height:1;letter-spacing:.02em;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
+  .text:hover{text-decoration:underline;text-underline-offset:4px}
+  .go{font-family:var(--font);font-size:17px;font-weight:700;line-height:1;color:var(--canvas);background:var(--ink);
+      border:0;border-radius:0;height:56px;padding:0 32px;cursor:pointer;transition:background-color .2s ease-out}
+  .go:hover{background:var(--ink-hover)}
+  .go[disabled]{background:var(--disabled);cursor:default}
+  .ghost{font-family:var(--font);font-size:15px;font-weight:700;line-height:1;color:var(--ink);background:var(--canvas);
+         border:1px solid var(--ink);border-radius:0;height:48px;padding:0 24px;cursor:pointer}
+  .ghost:hover{background:var(--surface)}
+  .msg{font-size:15px;line-height:1.6;margin:8px 0 0;min-height:24px;color:var(--danger)}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+
+  .gate{max-width:640px}
+  .gate .field{margin-bottom:40px}
+  .gate label{display:block}
+  .in{display:block;width:100%;font-family:var(--font);font-size:24px;font-weight:500;line-height:1.3;color:var(--ink);
+      background:none;border:0;border-bottom:1px solid var(--hairline);border-radius:0;padding:12px 0;margin:0;
+      box-shadow:0 1px 0 transparent;transition:border-color .2s ease-out,box-shadow .2s ease-out}
+  .in:hover{border-bottom-color:var(--ink-muted)}
+  .in:focus{outline:0;border-bottom-color:var(--ink);box-shadow:0 1px 0 var(--ink)}
+  .loading{display:none;margin:0;color:var(--ink-muted)}
+  .entering .gate{display:none}
+  .entering .loading{display:block}
+
+  /* 현황 */
+  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;border-top:1px solid var(--ink);padding:16px 0 40px;margin:0}
+  .facts div{min-width:0}
+  .facts dt{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em}
+  .facts dd{margin:8px 0 0;font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .facts dd small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--ink-muted)}
+  .facts dd.shut{color:var(--accent)}
+  .acts{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:0 0 16px}
+  .when{margin:0 0 40px;color:var(--ink-muted)}
+
+  /* 표 */
+  .scroll{overflow-x:auto;border-top:1px solid var(--ink)}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:12px 16px 12px 0;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hairline)}
+  th{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;vertical-align:bottom;border-bottom-color:var(--ink)}
+  th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+  td.nm{font-size:17px;font-weight:700}
+  td.sum{font-weight:700}
+  tr.row{cursor:pointer}
+  tr.row:hover td.nm{color:var(--accent)}
+  tr.more td{padding:0 0 24px;text-align:left;white-space:normal;background:var(--canvas)}
+  .given{list-style:none;margin:0;padding:8px 0 0}
+  .given li{display:grid;grid-template-columns:minmax(0,160px) minmax(0,200px) minmax(0,1fr);gap:16px;padding:8px 0;border-bottom:1px solid var(--hairline)}
+  .given .none{display:block;color:var(--ink-muted);border-bottom:0}
+  @media (max-width:640px){
+    .wrap{padding:0 16px 64px}
+    header{padding:16px 0 32px}
+    .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .given li{grid-template-columns:minmax(0,1fr)}
+    .given li{gap:4px}
+  }
+  @media (prefers-reduced-motion:reduce){ .go,.in{transition:none} }
+</style>
+<script>
+/* 출입증이 남아 있으면 로그인 칸을 그리지 않고 "불러오는 중"부터 보여 줘요 */
+try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-token')){ document.documentElement.classList.add('entering'); } }catch(e){}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top"><button type="button" class="text" id="out" hidden>로그아웃</button></div>
+    <h1><span class="date">기말</span> 동료 평가<br>관리</h1>
+  </header>
+  <main>
+    <form class="gate" id="gate" autocomplete="on" novalidate>
+      <div class="field">
+        <label class="label" for="uid">아이디</label>
+        <input class="in" id="uid" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label class="label" for="upw">비밀번호</label>
+        <input class="in" id="upw" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="go" id="gateOk">로그인</button>
+      <p class="msg" id="gateMsg" role="alert"></p>
+    </form>
+    <p class="loading" role="status">불러오는 중이에요</p>
+
+    <section id="board" hidden>
+      <dl class="facts">
+        <div><dt>상태</dt><dd id="fState"></dd></div>
+        <div><dt>들어온 점수</dt><dd id="fRows"></dd></div>
+        <div><dt>평가에 참여한 사람</dt><dd id="fGave"></dd></div>
+        <div><dt>평가를 받은 사람</dt><dd id="fGot"></dd></div>
+      </dl>
+      <div class="acts">
+        <button type="button" class="go" id="toggle"></button>
+        <button type="button" class="ghost" id="csvTable">결과 표 받기 (.csv)</button>
+        <button type="button" class="ghost" id="csvRaw">점수 원본 받기 (.csv)</button>
+        <button type="button" class="ghost" id="reload">새로 받기</button>
+      </div>
+      <p class="msg" id="actMsg" role="alert"></p>
+      <p class="when" id="when"></p>
+      <div class="scroll"><table>
+        <thead><tr id="head"></tr></thead>
+        <tbody id="body"></tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+<script src="config.js?v=20261120a"></script>
+<script>
+/* 교수자 계정으로 들어와 동료 평가 점수를 모아 보고, 마감하고, 파일로 받는 화면이에요.
+   이 저장소에는 명단도 점수도 없어요. 비공개 저장소(config.js 의 endpoint)가 교수자 계정에만 내려 줘요. */
+(function(){
+  var CFG = window.HUB_CONFIG || {};
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var ENDPOINT = (LOCAL && new URLSearchParams(location.search).get('api')) || CFG.endpoint || '';
+  var KEY_TOKEN = 'si-hub-token';   /* 과제 허브와 같은 이름이라, 거기서 로그인했으면 여기도 열려요 */
+  var EVERY = 30000;
+  var $ = function(id){ return document.getElementById(id); };
+  var el = function(tag, cls, text){ var e = document.createElement(tag); if(cls){ e.className = cls; } if(text != null){ e.textContent = text; } return e; };
+  var token = '', D = null, open = {}, busy = false;
+
+  function call(body){
+    return window.fetch(ENDPOINT, {method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)})
+      .then(function(r){ if(!r.ok){ throw new Error('연결하지 못했어요.'); } return r.json(); });
+  }
+  function settle(){ document.documentElement.classList.remove('entering'); }
+  function forget(){ try{ sessionStorage.removeItem(KEY_TOKEN); localStorage.removeItem(KEY_TOKEN); }catch(e){} }
+  function signOut(msg){
+    token = ''; D = null; open = {}; forget(); settle();
+    $('board').hidden = true; $('out').hidden = true; $('gate').hidden = false; $('gateMsg').textContent = msg || ''; $('gateOk').disabled = !ENDPOINT;
+  }
+
+  var r2 = function(v){ return Math.round(v * 100) / 100; };
+  var groupName = function(g){ return !g ? '조 미정' : (/^[0-9]+$/.test(g) ? g + '조' : g); };
+  var total = function(sc){ return sc.reduce(function(a, b){ return a + b; }, 0); };
+  var maxAll = function(){ return D.items.reduce(function(a, it){ return a + it.max; }, 0); };
+  function ordered(){
+    return D.people.slice().sort(function(a, b){
+      if(!a.group !== !b.group){ return a.group ? -1 : 1; }
+      var x = parseFloat(a.group), y = parseFloat(b.group);
+      if(a.group !== b.group){ return (isNaN(x) || isNaN(y) || x === y) ? (a.group < b.group ? -1 : 1) : x - y; }
+      return a.code < b.code ? -1 : 1;
+    });
+  }
+  /* 한 사람의 요약: 받은 수, 항목 평균들, 합계 평균, 자기가 평가한 수 */
+  function stat(p){
+    var got = D.rows.filter(function(r){ return r.to === p.code; }), gave = D.rows.filter(function(r){ return r.from === p.code; }).length;
+    var avg = D.items.map(function(it, k){ return got.length ? r2(got.reduce(function(a, r){ return a + r.scores[k]; }, 0) / got.length) : ''; });
+    return { got: got, n: got.length, avg: avg, sum: got.length ? r2(got.reduce(function(a, r){ return a + total(r.scores); }, 0) / got.length) : '', gave: gave };
+  }
+  var nameOf = function(code){ var p = D.people.filter(function(x){ return x.code === code; })[0]; return p ? p.name : code; };
+
+  function render(){
+    var P = ordered(), n = D.items.length;
+    var st = $('fState'); st.textContent = D.closed ? '마감됨' : '진행 중'; st.classList.toggle('shut', !!D.closed);
+    var num = function(id, a, b){ var d = $(id); d.textContent = a; d.appendChild(el('small', null, b)); };
+    num('fRows', D.rows.length, '건');
+    var gaveN = P.filter(function(p){ return D.rows.some(function(r){ return r.from === p.code; }); }).length;
+    var gotN = P.filter(function(p){ return D.rows.some(function(r){ return r.to === p.code; }); }).length;
+    num('fGave', gaveN, ' / ' + P.length + '명'); num('fGot', gotN, ' / ' + P.length + '명');
+    $('toggle').textContent = D.closed ? '다시 열기' : '마감하기';
+    var d = new Date(), two = function(x){ return (x < 10 ? '0' : '') + x; };
+    $('when').textContent = two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()) + '에 받음 · 30초마다 새로 받아요 · 줄을 누르면 누가 몇 점을 줬는지 보여요';
+    var head = $('head'); head.textContent = '';
+    ['조', '이름', '학번', '받은 수'].concat(D.items.map(function(it){ return it.name + ' 평균 (' + it.max + ')'; }), ['합계 평균 (' + maxAll() + ')', '평가한 수']).forEach(function(t){ head.appendChild(el('th', null, t)); });
+    var body = $('body'); body.textContent = '';
+    P.forEach(function(p){
+      var s = stat(p), tr = el('tr', 'row'); tr.dataset.code = p.code; tr.tabIndex = 0; tr.setAttribute('aria-expanded', open[p.code] ? 'true' : 'false');
+      tr.appendChild(el('td', null, groupName(p.group))); tr.appendChild(el('td', 'nm', p.name)); tr.appendChild(el('td', 'muted', p.no));
+      tr.appendChild(el('td', null, s.n)); s.avg.forEach(function(v){ tr.appendChild(el('td', null, v === '' ? '–' : v)); });
+      tr.appendChild(el('td', 'sum', s.sum === '' ? '–' : s.sum)); tr.appendChild(el('td', null, s.gave + ' / ' + (P.length - 1)));
+      body.appendChild(tr);
+      if(open[p.code]){
+        var more = el('tr', 'more'), td = el('td'); td.colSpan = 6 + n; var ul = el('ul', 'given');
+        if(!s.got.length){ ul.appendChild(el('li', 'none', '아직 받은 점수가 없어요')); }
+        s.got.slice().sort(function(a, b){ return a.from < b.from ? -1 : 1; }).forEach(function(r){
+          var li = el('li'); li.appendChild(el('span', 'label', nameOf(r.from)));
+          li.appendChild(el('span', null, r.scores.join(' · ') + ' = ' + r2(total(r.scores))));
+          li.appendChild(el('span', 'muted', r.memo || '')); ul.appendChild(li);
+        });
+        td.appendChild(ul); more.appendChild(td); body.appendChild(more);
+      }
+    });
+  }
+  function flip(tr){ if(tr){ open[tr.dataset.code] = !open[tr.dataset.code]; render(); } }
+  $('body').addEventListener('click', function(e){ flip(e.target.closest('tr.row')); });
+  $('body').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ var tr = e.target.closest('tr.row'); if(tr){ e.preventDefault(); flip(tr); } } });
+
+  /* 파일로 받기: 엑셀에서 바로 열리는 CSV. 글이 = + - @ 로 시작하면 수식으로 읽히지 않게 ' 를 붙여요 */
+  function csv(name, rows){
+    var cell = function(v){ v = v == null ? '' : String(v); if(/^[=+\-@]/.test(v)){ v = "'" + v; } return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var blob = new Blob(['﻿' + rows.map(function(r){ return r.map(cell).join(','); }).join('\r\n')], {type:'text/csv;charset=utf-8'});
+    var a = document.createElement('a'), d = new Date(), two = function(x){ return (x < 10 ? '0' : '') + x; };
+    a.href = URL.createObjectURL(blob); a.download = name + '_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '.csv';
+    document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+  $('csvTable').addEventListener('click', function(){
+    var P = ordered(), give = {}; D.rows.forEach(function(r){ give[r.from + '>' + r.to] = r2(total(r.scores)); });
+    var head = ['조', '별칭', '학번', '이름', '받은 평가 수'].concat(D.items.map(function(it){ return it.name + ' 평균 (' + it.max + ')'; }), ['합계 평균 (' + maxAll() + ')', '자기가 평가한 수'], P.map(function(p){ return p.name + ' 이(가) 준 합계'; }));
+    csv('동료평가_결과표', [head].concat(P.map(function(p){ var s = stat(p); return [p.group, p.code, p.no, p.name, s.n].concat(s.avg, [s.sum, s.gave], P.map(function(q){ var v = give[q.code + '>' + p.code]; return v === undefined ? '' : v; })); })));
+  });
+  $('csvRaw').addEventListener('click', function(){
+    var by = {}; D.people.forEach(function(p){ by[p.code] = p; });
+    var head = ['평가자 조', '평가자 학번', '평가자 이름', '대상 조', '대상 학번', '대상 이름'].concat(D.items.map(function(it){ return it.name + ' (' + it.max + ')'; }), ['합계 (' + maxAll() + ')', '의견', '고친 시각']);
+    csv('동료평가_점수원본', [head].concat(D.rows.map(function(r){ var f = by[r.from] || {}, t = by[r.to] || {}; return [f.group, f.no, f.name || r.from, t.group, t.no, t.name || r.to].concat(r.scores, [r2(total(r.scores)), r.memo, r.t]); })));
+  });
+
+  /* 받기 · 마감 */
+  function take(j){
+    if(!j || j.auth === false){ signOut('다시 로그인해 주세요.'); return false; }
+    if(!j.ok){ return false; }
+    D = j; settle(); $('gate').hidden = true; $('board').hidden = false; $('out').hidden = false; render();
+    return true;
+  }
+  function refresh(){
+    if(busy || !token || document.hidden){ return; }
+    busy = true;
+    call({action:'peerAdmin', token:token}).then(function(j){ busy = false; if(!take(j) && token){ $('actMsg').textContent = j.error || '새로 받지 못했어요.'; } else { $('actMsg').textContent = ''; } },
+      function(){ busy = false; $('actMsg').textContent = '연결하지 못했어요. 보이는 것은 마지막으로 받은 내용이에요.'; });
+  }
+  $('reload').addEventListener('click', refresh);
+  $('toggle').addEventListener('click', function(){
+    if(!D || busy){ return; }
+    var close = !D.closed;
+    if(close && !window.confirm('동료 평가를 마감할까요?\n마감하면 학생은 점수를 새로 적거나 고칠 수 없어요. 다시 열 수 있어요.')){ return; }
+    busy = true; $('toggle').disabled = true; $('actMsg').textContent = '';
+    call({action:'peerClose', token:token, closed:close}).then(function(j){ if(!take(j) && token){ $('actMsg').textContent = j.error || '바꾸지 못했어요.'; } },
+      function(){ $('actMsg').textContent = '연결하지 못했어요. 바뀌었는지 "새로 받기"로 확인해 주세요.'; })
+      .then(function(){ busy = false; $('toggle').disabled = false; });
+  });
+  setInterval(refresh, EVERY);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ refresh(); } });
+
+  $('out').addEventListener('click', function(){ signOut(''); });
+  $('gate').addEventListener('submit', function(e){
+    e.preventDefault(); if(!ENDPOINT){ return; }
+    $('gateOk').disabled = true; $('gateMsg').textContent = '';
+    call({action:'login', id:$('uid').value, pw:$('upw').value, want:'peerAdmin'}).then(function(j){
+      if(!j.ok){ throw new Error(j.error || '로그인하지 못했어요.'); }
+      token = j.token; $('upw').value = '';
+      try{ sessionStorage.setItem(KEY_TOKEN, token); }catch(e2){}
+      if(j.data){ if(!take(j.data)){ throw new Error(j.data.error || '불러오지 못했어요.'); } return; }
+      return call({action:'peerAdmin', token:token}).then(function(k){ if(!take(k)){ throw new Error(k.error || '불러오지 못했어요.'); } });
+    }).catch(function(err){ if(!$('gate').hidden){ $('gateMsg').textContent = (err && err.message) || '연결하지 못했어요.'; } })
+      .then(function(){ $('gateOk').disabled = false; });
+  });
+
+  /* 시작 */
+  if(!ENDPOINT){ settle(); $('gateOk').disabled = true; $('gateMsg').textContent = '저장소가 아직 연결되지 않았어요.'; }
+  else {
+    try{ token = sessionStorage.getItem(KEY_TOKEN) || localStorage.getItem(KEY_TOKEN) || ''; }catch(e){}
+    if(token){
+      call({action:'peerAdmin', token:token}).then(function(j){ if(!take(j) && token){ settle(); $('gateMsg').textContent = j.error || '불러오지 못했어요.'; } },
+        function(){ settle(); $('gateMsg').textContent = '불러오지 못했어요. 새로 고치거나 다시 로그인해 주세요.'; });
+    }
+  }
+})();
+</script>
+</body>
+</html>
