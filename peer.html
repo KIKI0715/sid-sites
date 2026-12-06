@@ -21,10 +21,11 @@
   [hidden]{display:none !important}
   .wrap{max-width:640px;margin:0 auto;padding:0 32px 96px}
   header{border-top:8px solid var(--ink);padding:24px 0 40px}
-  h1{font-size:clamp(48px,14vw,96px);font-weight:700;line-height:.94;letter-spacing:-.04em;margin:0 0 0 -.04em}
+  /* 기말 제출과 같은 중간 크기 제목 */
+  h1{font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-.02em;margin:0}
   h1 .date{color:var(--accent)}
   /* 수업 이름: 제목 위에 이름표 크기로 둔다 */
-  .course{margin:0 0 12px;font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;color:var(--ink-muted)}
+  .course{margin:0 0 4px;font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;color:var(--ink-muted)}
   .label{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em}
   .muted{color:var(--ink-muted)}
   .text{font:inherit;font-size:13px;font-weight:700;line-height:1;letter-spacing:.02em;color:var(--ink);background:none;border:0;padding:16px 0;cursor:pointer}
@@ -124,6 +125,7 @@
   @media (max-width:640px){
     .wrap{padding:0 16px 64px}
     header{padding:16px 0 32px}
+    h1{font-size:32px}
   }
   /* 움직임: 200ms ease-out, 자리와 투명도만 바꾼다. 화면이 바뀌면 8px 아래에서 올라오고, 방금 저장된 줄은 옅은 바탕이 잠깐 머물다 걷힌다 */
   .who{position:relative;isolation:isolate}
@@ -150,7 +152,7 @@ try{
 <div class="wrap">
   <header>
     <p class="course">2026-2 스마트 인터랙션 디자인</p>
-    <h1><span class="date">기말</span><br>동료 평가</h1>
+    <h1><span class="date">기말</span> 동료 평가</h1>
   </header>
   <main>
     <form class="gate" id="gate" autocomplete="off" novalidate>
