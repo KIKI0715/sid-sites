@@ -123,6 +123,17 @@
     .wrap{padding:0 16px 64px}
     header{padding:16px 0 32px}
   }
+  /* 움직임: 200ms ease-out, 자리와 투명도만 바꾼다. 화면이 바뀌면 8px 아래에서 올라오고, 방금 저장된 줄은 옅은 바탕이 잠깐 머물다 걷힌다 */
+  .who{position:relative;isolation:isolate}
+  .who::before{content:"";position:absolute;top:0;bottom:0;left:-16px;right:-16px;z-index:-1;background:var(--surface);opacity:0}
+  .who:active::before{opacity:1}
+  .go:active:not([disabled]){background:var(--ink-hover)}
+  @media (prefers-reduced-motion:no-preference){
+    #list:not([hidden]),.detail:not([hidden]){animation:up .2s ease-out both}
+    @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .who.just::before{animation:saved 1.2s ease-out both}
+    @keyframes saved{from,80%{opacity:1}to{opacity:0}}
+  }
   @media (prefers-reduced-motion:reduce){ .go,.in{transition:none} }
 </style>
 <script>
@@ -199,6 +210,8 @@ try{
   var wait = {};                     /* 아직 서버에 닿지 못한 점수: { 별칭: {scores, memo, fail} } */
   var cur = null, draft = null;      /* 지금 열어 둔 사람과 적고 있는 값 */
   var viaList = false;               /* 목록에서 눌러 들어왔으면 뒤로 가기로 목록에 돌아간다 */
+  var listY = 0;                     /* 목록에서 사람을 누를 때의 스크롤 자리. 돌아오면 그 자리로 간다 */
+  var justCode = '';                 /* 방금 저장이 끝난 사람. 목록에서 그 줄을 한 번 짚어 준다 */
   var nudged = false;                /* 코멘트 없이 저장을 눌렀을 때 한 번은 적어 달라고 한다 */
   function toList(){ if(viaList){ viaList = false; history.back(); } else { location.hash = ''; } }
 
@@ -211,7 +224,7 @@ try{
   function keepWait(){ try{ localStorage.setItem(KEY_WAIT, JSON.stringify(wait)); }catch(e){} }
   function forget(){ try{ if(!TRY){ localStorage.removeItem(KEY_TOKEN); } localStorage.removeItem(KEY_WAIT); }catch(e){} }
   function signOut(msg){
-    token = ''; D = null; wait = {}; cur = null; draft = null; forget();
+    token = ''; D = null; wait = {}; cur = null; draft = null; listY = 0; justCode = ''; forget();
     settle(); document.documentElement.classList.remove('on-detail'); $('list').hidden = true; $('detail').hidden = true; $('gate').hidden = false;
     $('gateMsg').textContent = TRY ? TRY_MSG : (msg || ''); $('gateOk').disabled = !ENDPOINT;
     if(location.hash){ history.replaceState(null, '', location.pathname + location.search); }
@@ -246,12 +259,13 @@ try{
         b.appendChild(el('span', 'nm', p.name));
         if(w && w.fail){ b.classList.add('fail'); b.appendChild(el('span', 'st', '저장 안 됨')); }
         else if(w){ b.appendChild(el('span', 'st', '저장하는 중')); }
-        else if(m){ b.classList.add('done'); b.appendChild(el('span', 'st', (m.memo ? '' : '코멘트 없음 · ') + fmt(sum(m.scores)) + ' / ' + maxAll())); }
+        else if(m){ b.classList.add('done'); if(p.code === justCode){ b.classList.add('just'); } b.appendChild(el('span', 'st', (m.memo ? '' : '코멘트 없음 · ') + fmt(sum(m.scores)) + ' / ' + maxAll())); }
         else { b.appendChild(el('span', 'st', '평가 전')); }
         li.appendChild(b); ul.appendChild(li);
       });
       sec.appendChild(ul); box.appendChild(sec);
     });
+    justCode = '';
   }
 
   /* 한 사람 */
@@ -311,11 +325,11 @@ try{
       $('gate').hidden = true; $('list').hidden = true; $('detail').hidden = false; renderDetail(); window.scrollTo(0, 0);
     } else {
       document.documentElement.classList.remove('on-detail');
-      cur = null; draft = null; viaList = false; $('gate').hidden = true; $('detail').hidden = true; $('list').hidden = false; renderList();
+      cur = null; draft = null; viaList = false; $('gate').hidden = true; $('detail').hidden = true; $('list').hidden = false; renderList(); window.scrollTo(0, listY);
     }
   }
   window.addEventListener('hashchange', route);
-  $('groups').addEventListener('click', function(e){ var b = e.target.closest('[data-code]'); if(b){ viaList = true; location.hash = encodeURIComponent(b.dataset.code); } });
+  $('groups').addEventListener('click', function(e){ var b = e.target.closest('[data-code]'); if(b){ listY = window.pageYOffset || 0; viaList = true; location.hash = encodeURIComponent(b.dataset.code); } });
   $('back').addEventListener('click', toList);
 
   /* 저장: 목록으로 먼저 돌아가고 뒤에서 보내요. 닿지 못한 것은 이 기기에 남겨 두었다가 다시 보내요 */
@@ -330,7 +344,7 @@ try{
       sending = false;
       if(j.auth === false){ signOut('다시 들어와 주세요.'); return; }
       if(wait[code] !== w){ pump(); return; }             /* 보내는 사이에 다시 고쳤으면 고친 것을 보낸다 */
-      if(j.ok){ D.mine[code] = { scores: w.scores, memo: w.memo }; delete wait[code]; }
+      if(j.ok){ D.mine[code] = { scores: w.scores, memo: w.memo }; delete wait[code]; justCode = code; }
       else if(j.closed){ D.closed = true; wait = {}; if(cur){ renderDetail(); } }   /* 마감 뒤에 보낸 것은 버린다. 서버에 있는 점수가 남는다 */
       else { w.fail = j.error || '저장하지 못했어요.'; }
       keepWait(); if(!cur){ renderList(); } pump();
