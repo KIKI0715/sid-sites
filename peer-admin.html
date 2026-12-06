@@ -20,13 +20,16 @@
        -webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
   [hidden]{display:none !important}
   .wrap{max-width:1440px;margin:0 auto;padding:0 32px 96px}
-  header{border-top:8px solid var(--ink);padding:24px 0 40px}
-  .top{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 24px;min-height:16px;margin-bottom:8px}
+  /* 관리 화면은 도구라서 제목을 작게 둔다. 제목과 머리 링크가 한 줄에 놓인다 */
+  header{border-top:8px solid var(--ink);padding:16px 0 32px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+  .top{display:flex;flex-wrap:wrap;gap:8px 24px;min-height:16px}
   .top > *{visibility:hidden}
   .top.signed > *{visibility:visible}
   a.text{text-decoration:none}
-  h1{font-size:clamp(48px,8vw,112px);font-weight:700;line-height:.94;letter-spacing:-.04em;margin:0 0 0 -.04em}
+  h1{font-size:28px;font-weight:700;line-height:1.3;letter-spacing:-.01em;margin:0}
   h1 .date{color:var(--accent)}
+  /* 수업 이름: 제목 위에 이름표 크기로 둔다 */
+  .course{margin:0 0 4px;font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;color:var(--ink-muted)}
   .label{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em}
   .muted{color:var(--ink-muted)}
   .text{font:inherit;font-size:13px;font-weight:700;line-height:1;letter-spacing:.02em;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
@@ -83,7 +86,8 @@
   .given .none{display:block;color:var(--ink-muted);border-bottom:0}
   @media (max-width:640px){
     .wrap{padding:0 16px 64px}
-    header{padding:16px 0 32px}
+    header{padding:12px 0 24px}
+    h1{font-size:24px}
     .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
     .given li{grid-template-columns:minmax(0,1fr)}
     .given li{gap:4px}
@@ -98,8 +102,8 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
 <body>
 <div class="wrap">
   <header>
+    <div><p class="course">2026-2 스마트 인터랙션 디자인</p><h1><span class="date">기말</span> 동료 평가 관리</h1></div>
     <div class="top" id="top"><a class="text" href="peer.html?try">평가 폼 눌러 보기</a><a class="text" href="final.html?try">기말 제출 눌러 보기</a><button type="button" class="text" id="out">로그아웃</button></div>
-    <h1><span class="date">기말</span> 동료 평가<br>관리</h1>
   </header>
   <main>
     <form class="gate" id="gate" autocomplete="on" novalidate>

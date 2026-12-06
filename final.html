@@ -25,6 +25,8 @@
   .text:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
   h1{font-size:clamp(56px,10.5vw,160px);font-weight:700;line-height:.94;letter-spacing:-.04em;margin:0 0 0 -.04em}
   h1 .date{color:var(--accent)}
+  /* 수업 이름: 제목 위에 이름표 크기로 둔다 */
+  .course{margin:0 0 12px;font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;color:var(--ink-muted)}
 
   form,.done{max-width:640px}
   .field{margin-bottom:40px}
@@ -80,6 +82,7 @@
 <body>
 <div class="wrap">
   <header>
+    <p class="course">2026-2 스마트 인터랙션 디자인</p>
     <h1><span class="date">기말</span> 제출</h1>
   </header>
   <main>

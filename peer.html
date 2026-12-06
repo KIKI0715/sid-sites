@@ -23,6 +23,8 @@
   header{border-top:8px solid var(--ink);padding:24px 0 40px}
   h1{font-size:clamp(48px,14vw,96px);font-weight:700;line-height:.94;letter-spacing:-.04em;margin:0 0 0 -.04em}
   h1 .date{color:var(--accent)}
+  /* 수업 이름: 제목 위에 이름표 크기로 둔다 */
+  .course{margin:0 0 12px;font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em;color:var(--ink-muted)}
   .label{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em}
   .muted{color:var(--ink-muted)}
   .text{font:inherit;font-size:13px;font-weight:700;line-height:1;letter-spacing:.02em;color:var(--ink);background:none;border:0;padding:16px 0;cursor:pointer}
@@ -67,7 +69,7 @@
 
   /* 한 사람 평가: 묶음마다 제목, 기준, 값과 조작 순서. 글과 숫자와 막대가 같은 왼쪽 선에서 시작한다 */
   .on-detail header{padding:0}
-  .on-detail h1{display:none}
+  .on-detail h1,.on-detail .course{display:none}
   /* 목록으로: 글자 링크가 아니라 테두리 단추로 둔다(− + 단추와 같은 짜임). 한 손으로 누르기 쉽게 높이 48 */
   .back{display:inline-flex;align-items:center;height:48px;padding:0 16px;margin:16px 0 24px;font-family:var(--font);font-size:15px;font-weight:700;line-height:1;
         color:var(--ink);background:var(--canvas);border:1px solid var(--ink);border-radius:0;cursor:pointer;touch-action:manipulation}
@@ -147,6 +149,7 @@ try{
 <body>
 <div class="wrap">
   <header>
+    <p class="course">2026-2 스마트 인터랙션 디자인</p>
     <h1><span class="date">기말</span><br>동료 평가</h1>
   </header>
   <main>
