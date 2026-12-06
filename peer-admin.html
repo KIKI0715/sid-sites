@@ -21,7 +21,10 @@
   [hidden]{display:none !important}
   .wrap{max-width:1440px;margin:0 auto;padding:0 32px 96px}
   header{border-top:8px solid var(--ink);padding:24px 0 40px}
-  .top{display:flex;justify-content:flex-end;min-height:16px;margin-bottom:8px}
+  .top{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 24px;min-height:16px;margin-bottom:8px}
+  .top > *{visibility:hidden}
+  .top.signed > *{visibility:visible}
+  a.text{text-decoration:none}
   h1{font-size:clamp(48px,8vw,112px);font-weight:700;line-height:.94;letter-spacing:-.04em;margin:0 0 0 -.04em}
   h1 .date{color:var(--accent)}
   .label{font-size:13px;font-weight:700;line-height:1.6;letter-spacing:.02em}
@@ -95,7 +98,7 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
 <body>
 <div class="wrap">
   <header>
-    <div class="top"><button type="button" class="text" id="out" hidden>로그아웃</button></div>
+    <div class="top" id="top"><a class="text" href="peer.html?try">평가 폼 눌러 보기</a><a class="text" href="final.html?try">기말 제출 눌러 보기</a><button type="button" class="text" id="out">로그아웃</button></div>
     <h1><span class="date">기말</span> 동료 평가<br>관리</h1>
   </header>
   <main>
@@ -158,7 +161,7 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
   function forget(){ try{ sessionStorage.removeItem(KEY_TOKEN); localStorage.removeItem(KEY_TOKEN); }catch(e){} }
   function signOut(msg){
     token = ''; D = null; open = {}; forget(); settle();
-    $('board').hidden = true; $('out').hidden = true; $('gate').hidden = false; $('gateMsg').textContent = msg || ''; $('gateOk').disabled = !ENDPOINT;
+    $('board').hidden = true; $('top').classList.remove('signed'); $('gate').hidden = false; $('gateMsg').textContent = msg || ''; $('gateOk').disabled = !ENDPOINT;
   }
 
   var r2 = function(v){ return Math.round(v * 100) / 100; };
@@ -248,7 +251,7 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
   function take(j){
     if(!j || j.auth === false){ signOut('다시 로그인해 주세요.'); return false; }
     if(!j.ok){ return false; }
-    D = j; settle(); $('gate').hidden = true; $('board').hidden = false; $('out').hidden = false; render();
+    D = j; settle(); $('gate').hidden = true; $('board').hidden = false; $('top').classList.add('signed'); render();
     return true;
   }
   function refresh(){
