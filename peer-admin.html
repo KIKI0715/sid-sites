@@ -83,6 +83,7 @@
   tr.more td{padding:0 0 24px;text-align:left;white-space:normal;background:var(--canvas)}
   .given{list-style:none;margin:0;padding:8px 0 0}
   .given li{display:grid;grid-template-columns:minmax(0,160px) minmax(0,200px) minmax(0,1fr);gap:16px;padding:8px 0;border-bottom:1px solid var(--hairline)}
+  .see{display:inline-block;margin:16px 0 8px}
   .given .none{display:block;color:var(--ink-muted);border-bottom:0}
   @media (max-width:640px){
     .wrap{padding:0 16px 64px}
@@ -150,7 +151,8 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
 (function(){
   var CFG = window.HUB_CONFIG || {};
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var ENDPOINT = (LOCAL && new URLSearchParams(location.search).get('api')) || CFG.endpoint || '';
+  var API = new URLSearchParams(location.search).get('api');
+  var ENDPOINT = (LOCAL && API) || CFG.endpoint || '';
   var KEY_TOKEN = 'si-hub-token';   /* 과제 허브와 같은 이름이라, 거기서 로그인했으면 여기도 열려요 */
   var EVERY = 30000;
   var $ = function(id){ return document.getElementById(id); };
@@ -217,7 +219,8 @@ try{ if(sessionStorage.getItem('si-hub-token') || localStorage.getItem('si-hub-t
           li.appendChild(el('span', null, r.scores.join(' · ') + ' = ' + r2(total(r.scores))));
           li.appendChild(el('span', 'muted', r.memo || '')); ul.appendChild(li);
         });
-        td.appendChild(ul); more.appendChild(td); body.appendChild(more);
+        var see = el('a', 'text see', '학생 화면으로 보기'); see.href = 'peer.html?try&as=' + encodeURIComponent(p.code) + (LOCAL && API ? '&api=' + encodeURIComponent(API) : '');
+        td.appendChild(see); td.appendChild(ul); more.appendChild(td); body.appendChild(more);
       }
     });
   }
