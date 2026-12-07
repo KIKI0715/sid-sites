@@ -56,6 +56,14 @@
   .count b{font-size:48px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
   .shut{margin:0 0 40px;padding:16px 0;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);color:var(--accent);font-weight:700}
   .count.tight{margin-bottom:24px}
+  /* 마감 뒤: 받은 코멘트. 이 화면에서 읽을 것이 이것이라 팀 이름보다 큰 제목을 준다. 그 아래 '내가 준 점수'가 팀별 목록을 연다 */
+  .notes{margin:0 0 64px}
+  .notes h2{font-size:28px;font-weight:700;line-height:1.3;letter-spacing:-.01em;margin:0 0 12px}
+  .notes h2 small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--ink-muted)}
+  .notes p{margin:0 0 12px;color:var(--ink-muted)}
+  .notes ul{list-style:none;margin:0;padding:0}
+  .notes li{padding:12px 0;border-top:1px solid var(--hairline);font-size:17px;line-height:1.4}
+  .given{margin:0 0 8px;color:var(--ink-muted)}
   .step[disabled]{border-color:var(--disabled);color:var(--disabled);cursor:default;background:var(--canvas)}
   .group{margin:0 0 40px}
   .group h2{font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-.01em;margin:0;padding:12px 0;border:solid var(--ink);border-width:2px 0 0}
@@ -174,6 +182,12 @@ try{
       <div class="me"><span class="label" id="meName"></span><button type="button" class="text" id="out">로그아웃</button></div>
       <p class="count"><b id="done">0</b><span class="muted" id="ofAll"></span></p>
       <p class="shut" id="shut" role="status" hidden>평가가 마감됐어요. 준 점수를 볼 수 있고, 고칠 수는 없어요.</p>
+      <section class="notes" id="notes" aria-labelledby="notesTtl" hidden>
+        <h2 id="notesTtl">받은 코멘트 <small id="notesN"></small></h2>
+        <p id="notesHint" hidden></p>
+        <ul id="notesList"></ul>
+      </section>
+      <p class="label given" id="given" hidden>내가 준 점수</p>
       <div id="groups"></div>
     </section>
 
@@ -188,7 +202,7 @@ try{
       </div>
       <div class="part memo">
         <label class="ttl" for="memo">한 줄 코멘트</label>
-        <p class="look" id="memoHint">받는 사람이 최종 수정에 참고해요.</p>
+        <p class="look" id="memoHint">마감 뒤 받는 사람에게 이름 없이 보여요. 최종 수정에 참고해요.</p>
         <textarea class="in" id="memo" rows="1" maxlength="200" autocomplete="off" aria-describedby="memoHint"></textarea>
       </div>
       <button type="button" class="go" id="save" disabled>저장</button>
@@ -200,7 +214,7 @@ try{
 <script>
 /* 수강생이 학번과 이름으로 들어와 서로의 기말 결과물에 점수를 줘요.
    이 저장소에는 명단도 점수도 없어요. 비공개 저장소(config.js 의 endpoint)가 명단과 맞는 사람에게만 목록을 내려 주고, 점수도 거기에만 적혀요.
-   자기가 준 점수만 다시 볼 수 있고, 받은 점수는 내려오지 않아요. */
+   자기가 준 점수만 다시 볼 수 있고, 받은 점수는 내려오지 않아요. 마감 뒤에는 받은 코멘트만 이름 없이 내려와요. */
 (function(){
   var CFG = window.HUB_CONFIG || {};
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -251,6 +265,16 @@ try{
     var doneN = D.people.filter(function(p){ return !!given(p.code); }).length;
     $('done').textContent = doneN; $('ofAll').textContent = '/ ' + D.people.length + '명 평가함';
     $('shut').hidden = !D.closed; $('done').parentNode.classList.toggle('tight', !!D.closed);
+    /* 받은 코멘트: 마감 뒤에만 서버가 글만 내려 준다(쓴 사람과 점수는 오지 않는다) */
+    var notes = D.closed && Array.isArray(D.notes) ? D.notes : null;
+    $('notes').hidden = !notes; $('given').hidden = !notes;
+    $('shut').textContent = notes ? '평가가 마감됐어요. 받은 코멘트와 내가 준 점수를 볼 수 있어요.' : '평가가 마감됐어요. 준 점수를 볼 수 있고, 고칠 수는 없어요.';
+    if(notes){
+      $('notesN').textContent = notes.length ? notes.length + '개' : '';
+      var hint = D.test ? '시험 보기에서는 내가 적은 코멘트가 보여요.' : (notes.length ? '' : '받은 코멘트가 없어요.');
+      $('notesHint').textContent = hint; $('notesHint').hidden = !hint;
+      var nl = $('notesList'); nl.textContent = ''; notes.forEach(function(t){ nl.appendChild(el('li', null, t)); });
+    }
     var by = {}, order = [];
     D.people.forEach(function(p){ var g = p.group || ''; if(!by[g]){ by[g] = []; order.push(g); } by[g].push(p); });
     order.sort(function(a, b){ if(!a !== !b){ return a ? -1 : 1; } var x = parseFloat(a), y = parseFloat(b); return (isNaN(x) || isNaN(y) || x === y) ? a.localeCompare(b, 'ko') : x - y; });
